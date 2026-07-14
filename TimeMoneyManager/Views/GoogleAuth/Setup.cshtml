@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Google Calendar Setup";
+    ViewData["Nav"] = "settings";
+}
+
+<div class="tm-card" style="max-width:860px">
+    <div class="tm-card-head"><h5><i class="bi bi-google me-2" style="color:#ea4335"></i>One-time Google Calendar setup</h5></div>
+    <div class="tm-card-body">
+        <p class="text-muted">
+            To sync with Google Calendar the app needs free OAuth credentials from Google Cloud.
+            This takes about 5 minutes and only needs to be done once.
+        </p>
+        <ol class="lh-lg">
+            <li>Open the <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and create (or select) a project.</li>
+            <li>Go to <b>APIs &amp; Services → Library</b>, search for <b>Google Calendar API</b> and click <b>Enable</b>.</li>
+            <li>Go to <b>APIs &amp; Services → OAuth consent screen</b>: choose <b>External</b>, fill in the app name and your email, and add yourself as a <b>Test user</b>.</li>
+            <li>Go to <b>APIs &amp; Services → Credentials → Create credentials → OAuth client ID</b>:
+                <ul>
+                    <li>Application type: <b>Web application</b></li>
+                    <li>Authorized redirect URI: <code id="redirectUri">@ViewBag.RedirectUri</code>
+                        <button class="btn btn-sm btn-light ms-1" onclick="navigator.clipboard.writeText(document.getElementById('redirectUri').innerText);TM.toast('Copied!')"><i class="bi bi-copy"></i></button>
+                    </li>
+                </ul>
+            </li>
+            <li>Copy the generated <b>Client ID</b> and <b>Client Secret</b> into <code>appsettings.json</code>:
+<pre class="bg-light p-3 rounded-3 mt-2"><code>"Google": {
+  "ClientId": "xxxxxxxx.apps.googleusercontent.com",
+  "ClientSecret": "GOCSPX-xxxxxxxx"
+}</code></pre>
+            </li>
+            <li>Restart the app, then click <b>Connect Google Calendar</b> in <a href="/Settings">Settings</a>.</li>
+        </ol>
+        <a href="/Settings" class="btn btn-tm mt-2"><i class="bi bi-arrow-left me-1"></i>Back to Settings</a>
+    </div>
+</div>

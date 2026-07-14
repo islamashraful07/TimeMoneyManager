@@ -1,0 +1,134 @@
+@using TimeMoneyManager.Models
+@{
+    ViewData["Title"] = "Transactions";
+    ViewData["Nav"] = "transactions";
+    var expenseCategories = ViewBag.ExpenseCategories as List<Category> ?? new List<Category>();
+    var incomeCategories = ViewBag.IncomeCategories as List<Category> ?? new List<Category>();
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <button class="tm-icon-btn" id="txPrevMonth" style="width:36px;height:36px"><i class="bi bi-chevron-left"></i></button>
+        <span class="fw-bolder" id="txMonthLabel" style="min-width:130px;text-align:center"></span>
+        <button class="tm-icon-btn" id="txNextMonth" style="width:36px;height:36px"><i class="bi bi-chevron-right"></i></button>
+    </div>
+    <button class="btn btn-tm" id="btnNewTx"><i class="bi bi-plus-lg me-1"></i>Add transaction</button>
+</div>
+
+<!-- summary -->
+<div class="row g-3 mb-3">
+    <div class="col-4">
+        <div class="tm-card tm-card-body p-3 text-center">
+            <div class="text-muted fw-bold" style="font-size:.72rem;text-transform:uppercase;letter-spacing:1px">Income</div>
+            <div class="fw-bolder fs-5 text-success" id="txSumIncome">–</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="tm-card tm-card-body p-3 text-center">
+            <div class="text-muted fw-bold" style="font-size:.72rem;text-transform:uppercase;letter-spacing:1px">Expense</div>
+            <div class="fw-bolder fs-5 text-danger" id="txSumExpense">–</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="tm-card tm-card-body p-3 text-center">
+            <div class="text-muted fw-bold" style="font-size:.72rem;text-transform:uppercase;letter-spacing:1px">Balance</div>
+            <div class="fw-bolder fs-5" id="txSumBalance">–</div>
+        </div>
+    </div>
+</div>
+
+<!-- filters -->
+<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+    <div class="tm-pills" id="txTypeFilter">
+        <button class="tm-pill active" data-type="">All</button>
+        <button class="tm-pill" data-type="income">Income</button>
+        <button class="tm-pill" data-type="expense">Expense</button>
+    </div>
+    <input type="text" class="form-control" id="txSearch" placeholder="Search notes…" style="max-width:220px" />
+</div>
+
+<div class="tm-card">
+    <div class="tm-card-body p-0 p-sm-2">
+        <div class="table-responsive">
+            <table class="tm-table">
+                <thead class="d-none d-md-table-header-group">
+                    <tr><th>Category</th><th>Note</th><th>Date</th><th>Method</th><th class="text-end">Amount</th><th></th></tr>
+                </thead>
+                <tbody id="txList"><tr><td colspan="6" class="tm-empty"><div class="spinner-border text-primary"></div></td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- transaction modal -->
+<div class="modal fade" id="tmTxModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tmTxModalTitle">Add Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="txId" value="0" />
+                <div class="tm-type-toggle mb-3">
+                    <button type="button" id="txTypeExpense" class="active-expense"><i class="bi bi-arrow-up-right me-1"></i>Expense</button>
+                    <button type="button" id="txTypeIncome"><i class="bi bi-arrow-down-left me-1"></i>Income</button>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Amount *</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control form-control-lg fw-bold" id="txAmount" placeholder="0.00" />
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Category</label>
+                        <select class="form-select" id="txCategoryExpense">
+                            <option value="">— None —</option>
+                            @foreach (var c in expenseCategories)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                        <select class="form-select d-none" id="txCategoryIncome">
+                            <option value="">— None —</option>
+                            @foreach (var c in incomeCategories)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Date *</label>
+                        <input type="date" class="form-control" id="txDate" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-1">
+                    <div class="col-6">
+                        <label class="form-label">Payment method</label>
+                        <select class="form-select" id="txMethod">
+                            <option value="">— None —</option>
+                            <option>Cash</option>
+                            <option>Card</option>
+                            <option>Bank</option>
+                            <option>Mobile wallet</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Note</label>
+                        <input type="text" class="form-control" id="txNote" maxlength="500" placeholder="e.g. Groceries" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-danger d-none" id="txDelete"><i class="bi bi-trash me-1"></i>Delete</button>
+                <div class="ms-auto d-flex gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-tm" id="txSave"><i class="bi bi-check-lg me-1"></i>Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/transactions.js" asp-append-version="true"></script>
+}

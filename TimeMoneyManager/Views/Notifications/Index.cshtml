@@ -1,0 +1,51 @@
+@model List<TimeMoneyManager.Models.AppNotification>
+@{
+    ViewData["Title"] = "Notifications";
+    ViewData["Nav"] = "notifications";
+    var typeIcon = new Dictionary<string, string> { ["reminder"] = "bi-alarm", ["budget"] = "bi-pie-chart", ["system"] = "bi-stars" };
+    var typeColor = new Dictionary<string, string> { ["reminder"] = "#4f46e5", ["budget"] = "#f59e0b", ["system"] = "#10b981" };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="text-muted fw-semibold small">Task reminders, budget alerts and system messages.</span>
+    <button class="btn btn-tm-soft btn-sm" id="pageMarkAllRead"><i class="bi bi-check2-all me-1"></i>Mark all read</button>
+</div>
+
+<div class="tm-card">
+    <div class="tm-card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="tm-empty"><i class="bi bi-bell-slash"></i>No notifications yet.<br />Reminders appear here automatically when tasks are due.</div>
+        }
+        else
+        {
+            foreach (var n in Model)
+            {
+                <div class="tm-notif-item @(n.IsRead ? "" : "unread")" data-id="@n.Id" data-url="@(n.Url ?? "")">
+                    <div class="tm-disc" style="background:@(typeColor.GetValueOrDefault(n.Type, "#64748b"));width:38px;height:38px;flex:0 0 38px;font-size:.95rem">
+                        <i class="bi @(typeIcon.GetValueOrDefault(n.Type, "bi-bell"))"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="t">@n.Title</div>
+                        <div class="m">@n.Message</div>
+                        <div class="d">@n.CreatedAt.ToString("MMM d, yyyy · h:mm tt")</div>
+                    </div>
+                    @if (!n.IsRead)
+                    {
+                        <span class="align-self-center"><span class="badge rounded-pill" style="background:var(--tm-primary)">new</span></span>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $(function () {
+        $("#pageMarkAllRead").on("click", function () {
+            TM.post("/Notifications/MarkAllRead").done(function () { location.reload(); });
+        });
+    });
+</script>
+}

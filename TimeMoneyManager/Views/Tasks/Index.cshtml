@@ -1,0 +1,48 @@
+@using TimeMoneyManager.Models
+@{
+    ViewData["Title"] = "Tasks";
+    ViewData["Nav"] = "tasks";
+    var taskCategories = ViewBag.Categories as List<Category> ?? new List<Category>();
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="tm-pills" id="taskFilters">
+        <button class="tm-pill active" data-filter="all">All</button>
+        <button class="tm-pill" data-filter="today">Today</button>
+        <button class="tm-pill" data-filter="upcoming">Upcoming</button>
+        <button class="tm-pill" data-filter="overdue">Overdue</button>
+        <button class="tm-pill" data-filter="completed">Completed</button>
+    </div>
+    <button class="btn btn-tm" onclick="TMTask.openNew()"><i class="bi bi-plus-lg me-1"></i>New task</button>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-sm-7 col-md-5">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0" style="border-radius:12px 0 0 12px"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" class="form-control border-start-0" id="taskSearch" placeholder="Search tasks…" style="border-radius:0 12px 12px 0" />
+        </div>
+    </div>
+    <div class="col-sm-5 col-md-3">
+        <select class="form-select" id="taskCatFilter">
+            <option value="">All categories</option>
+            @foreach (var c in taskCategories)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="tm-card">
+    <div class="tm-card-body" id="taskList">
+        <div class="tm-empty"><div class="spinner-border text-primary"></div></div>
+    </div>
+</div>
+
+<partial name="_TaskModal" />
+
+@section Scripts {
+<script src="~/js/task-modal.js" asp-append-version="true"></script>
+<script src="~/js/tasks.js" asp-append-version="true"></script>
+}

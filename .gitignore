@@ -1,0 +1,8 @@
+bin/
+obj/
+App_Data/
+*.user
+.vs/
+
+# local secrets (real connection string / Google credentials live here)
+appsettings.Development.json

@@ -1,0 +1,116 @@
+@using TimeMoneyManager.Models
+@{
+    var taskCategories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    var googleConnected = (bool)(ViewBag.GoogleConnected ?? false);
+}
+<!-- Task create / edit modal (shared by Tasks & Calendar pages) -->
+<div class="modal fade" id="tmTaskModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tmTaskModalTitle">New Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="tmTaskForm">
+                    <input type="hidden" name="Id" id="taskId" value="0" />
+                    <div class="mb-3">
+                        <label class="form-label">Title *</label>
+                        <input type="text" class="form-control" id="taskTitle" name="Title" maxlength="200" placeholder="What do you need to do?" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="taskDescription" name="Description" rows="2" maxlength="2000" placeholder="Details (optional)"></textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Date *</label>
+                            <input type="date" class="form-control" id="taskDate" required />
+                        </div>
+                        <div class="col-6 tm-time-fields">
+                            <label class="form-label">Start time</label>
+                            <input type="time" class="form-control" id="taskTime" value="09:00" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 tm-time-fields">
+                            <label class="form-label">End time</label>
+                            <input type="time" class="form-control" id="taskEndTime" />
+                        </div>
+                        <div class="col-6 d-flex align-items-end pb-1">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="taskAllDay" />
+                                <label class="form-check-label fw-semibold" for="taskAllDay">All day</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" id="taskCategory">
+                                <option value="">— None —</option>
+                                @foreach (var c in taskCategories)
+                                {
+                                    <option value="@c.Id">@c.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" id="taskPriority">
+                                <option value="0">Low</option>
+                                <option value="1" selected>Medium</option>
+                                <option value="2">High</option>
+                                <option value="3">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label">Reminder</label>
+                            <select class="form-select" id="taskReminder">
+                                <option value="0">No reminder</option>
+                                <option value="5">5 min before</option>
+                                <option value="15">15 min before</option>
+                                <option value="30" selected>30 min before</option>
+                                <option value="60">1 hour before</option>
+                                <option value="1440">1 day before</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="taskStatus">
+                                <option value="0" selected>Pending</option>
+                                <option value="1">In progress</option>
+                                <option value="2">Completed</option>
+                                <option value="3">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                    @if (googleConnected)
+                    {
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="taskSyncGoogle" checked />
+                            <label class="form-check-label fw-semibold" for="taskSyncGoogle">
+                                <i class="bi bi-google me-1"></i>Sync to Google Calendar
+                            </label>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-muted small mt-2">
+                            <i class="bi bi-google me-1"></i>Connect Google Calendar in <a href="/Settings">Settings</a> to sync tasks.
+                        </div>
+                    }
+                </form>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-danger d-none" id="tmTaskDelete"><i class="bi bi-trash me-1"></i>Delete</button>
+                <div class="ms-auto d-flex gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-tm" id="tmTaskSave"><i class="bi bi-check-lg me-1"></i>Save task</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

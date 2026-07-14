@@ -1,0 +1,238 @@
+@model TimeMoneyManager.Models.DashboardViewModel
+@using TimeMoneyManager.Models
+@inject TimeMoneyManager.Services.SettingsService Settings
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Nav"] = "dashboard";
+    var cur = Settings.Currency;
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    string[] prioNames = { "Low", "Medium", "High", "Urgent" };
+}
+
+<div class="mb-3">
+    <h4 class="fw-bolder mb-0">@greeting! 👋</h4>
+    <span class="text-muted small fw-semibold">Here's your day and your wallet at a glance.</span>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="tm-stat tm-stat-indigo">
+            <div class="tm-stat-icon"><i class="bi bi-check2-square"></i></div>
+            <div class="tm-stat-value">@Model.TodayCompleted / @Model.TodayTotal</div>
+            <div class="tm-stat-label">Tasks done today</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="tm-stat tm-stat-green">
+            <div class="tm-stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="tm-stat-value">@cur@Model.MonthIncome.ToString("N0")</div>
+            <div class="tm-stat-label">Income this month</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="tm-stat tm-stat-rose">
+            <div class="tm-stat-icon"><i class="bi bi-graph-down-arrow"></i></div>
+            <div class="tm-stat-value">@cur@Model.MonthExpense.ToString("N0")</div>
+            <div class="tm-stat-label">Spent this month</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="tm-stat tm-stat-cyan">
+            <div class="tm-stat-icon"><i class="bi bi-piggy-bank"></i></div>
+            <div class="tm-stat-value">@cur@Model.TotalSavings.ToString("N0")</div>
+            <div class="tm-stat-label">Total saved (balance @cur@Model.Balance.ToString("N0"))</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Today's plan -->
+    <div class="col-lg-6">
+        <div class="tm-card h-100">
+            <div class="tm-card-head">
+                <h5><i class="bi bi-sun me-2 text-warning"></i>Today's Plan</h5>
+                <a href="/Tasks" class="btn btn-tm-soft btn-sm">+ Add task</a>
+            </div>
+            <div class="tm-card-body pt-2">
+                @if (!Model.TodayTasks.Any())
+                {
+                    <div class="tm-empty"><i class="bi bi-cup-hot"></i>Nothing planned today.<br />Enjoy your free time or add a task!</div>
+                }
+                else
+                {
+                    foreach (var t in Model.TodayTasks)
+                    {
+                        var done = t.Status == TodoStatus.Completed;
+                        <div class="tm-task-row @(done ? "tm-task-done" : "")">
+                            <div class="tm-check dash-check @(done ? "checked" : "")" data-id="@t.Id" data-done="@(done ? 1 : 0)"><i class="bi bi-check-lg"></i></div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="tm-task-title text-truncate">@t.Title</div>
+                                <div class="tm-task-sub">
+                                    @(t.IsAllDay ? "All day" : t.StartAt.ToString("h:mm tt"))
+                                    @if (t.Category != null)
+                                    {
+                                        <span class="ms-1"><i class="bi @t.Category.Icon" style="color:@t.Category.Color"></i> @t.Category.Name</span>
+                                    }
+                                </div>
+                            </div>
+                            <span class="tm-prio tm-prio-@((int)t.Priority)">@prioNames[(int)t.Priority]</span>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming -->
+    <div class="col-lg-6">
+        <div class="tm-card h-100">
+            <div class="tm-card-head">
+                <h5><i class="bi bi-calendar-week me-2 text-primary"></i>Upcoming (7 days)</h5>
+                <a href="/Calendar" class="btn btn-tm-soft btn-sm">Calendar</a>
+            </div>
+            <div class="tm-card-body pt-2">
+                @if (!Model.UpcomingTasks.Any())
+                {
+                    <div class="tm-empty"><i class="bi bi-calendar-check"></i>No upcoming tasks this week.</div>
+                }
+                else
+                {
+                    foreach (var t in Model.UpcomingTasks)
+                    {
+                        <div class="tm-task-row">
+                            <div class="tm-disc" style="background:@(t.Category?.Color ?? "#6366f1")"><i class="bi @(t.Category?.Icon ?? "bi-check2")"></i></div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="tm-task-title text-truncate">@t.Title</div>
+                                <div class="tm-task-sub">@t.StartAt.ToString("ddd, MMM d") · @(t.IsAllDay ? "All day" : t.StartAt.ToString("h:mm tt"))</div>
+                            </div>
+                            <span class="tm-prio tm-prio-@((int)t.Priority)">@prioNames[(int)t.Priority]</span>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Spending chart -->
+    <div class="col-lg-4">
+        <div class="tm-card h-100">
+            <div class="tm-card-head"><h5><i class="bi bi-pie-chart me-2 text-danger"></i>Spending by Category</h5></div>
+            <div class="tm-card-body">
+                @if (!Model.ExpenseByCategory.Any())
+                {
+                    <div class="tm-empty"><i class="bi bi-cash-coin"></i>No expenses recorded this month.</div>
+                }
+                else
+                {
+                    <canvas id="chartSpending" height="230"></canvas>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Trend chart -->
+    <div class="col-lg-8">
+        <div class="tm-card h-100">
+            <div class="tm-card-head">
+                <h5><i class="bi bi-bar-chart me-2 text-success"></i>Income vs Expense (6 months)</h5>
+                <a href="/Transactions" class="btn btn-tm-soft btn-sm">Details</a>
+            </div>
+            <div class="tm-card-body">
+                <canvas id="chartTrend" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budgets snapshot -->
+    <div class="col-12">
+        <div class="tm-card">
+            <div class="tm-card-head">
+                <h5><i class="bi bi-speedometer2 me-2" style="color:#7c3aed"></i>Budgets This Month</h5>
+                <a href="/Budgets" class="btn btn-tm-soft btn-sm">Manage</a>
+            </div>
+            <div class="tm-card-body">
+                @if (!Model.Budgets.Any())
+                {
+                    <div class="tm-empty"><i class="bi bi-clipboard-plus"></i>No budgets set for this month yet.</div>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        @foreach (var b in Model.Budgets)
+                        {
+                            <div class="col-md-6 col-xl-3">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <div class="tm-disc" style="background:@b.Color;width:32px;height:32px;flex:0 0 32px;font-size:.85rem"><i class="bi @b.Icon"></i></div>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold small">@b.CategoryName</div>
+                                        <div class="text-muted" style="font-size:.72rem">@cur@b.Spent.ToString("N0") of @cur@b.Limit.ToString("N0")</div>
+                                    </div>
+                                    <span class="fw-bolder small @(b.Over ? "text-danger" : "")">@b.Percent%</span>
+                                </div>
+                                <div class="tm-progress"><div style="width:@b.Percent%;background:@(b.Over ? "#ef4444" : b.Color)"></div></div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const spendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ExpenseByCategory.Select(c => new { c.Name, c.Color, c.Total })));
+    const trendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Trend.Select(t => new { t.Label, t.Income, t.Expense })));
+
+    $(function () {
+        // quick-complete on the today list
+        $(".dash-check").on("click", function () {
+            const $c = $(this);
+            const newStatus = $c.data("done") === 1 ? 0 : 2;
+            TM.post("/Tasks/SetStatus", { id: $c.data("id"), status: newStatus }).done(function () {
+                location.reload();
+            });
+        });
+
+        if (document.getElementById("chartSpending") && spendData.length) {
+            new Chart(document.getElementById("chartSpending"), {
+                type: "doughnut",
+                data: {
+                    labels: spendData.map(x => x.Name),
+                    datasets: [{ data: spendData.map(x => x.Total), backgroundColor: spendData.map(x => x.Color), borderWidth: 2, borderColor: "#fff" }]
+                },
+                options: {
+                    cutout: "62%",
+                    plugins: {
+                        legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11, weight: 600 } } },
+                        tooltip: { callbacks: { label: ctx => " " + ctx.label + ": " + TM.fmtMoney(ctx.raw) } }
+                    }
+                }
+            });
+        }
+
+        new Chart(document.getElementById("chartTrend"), {
+            type: "bar",
+            data: {
+                labels: trendData.map(x => x.Label),
+                datasets: [
+                    { label: "Income", data: trendData.map(x => x.Income), backgroundColor: "#10b981", borderRadius: 7, maxBarThickness: 26 },
+                    { label: "Expense", data: trendData.map(x => x.Expense), backgroundColor: "#f43f5e", borderRadius: 7, maxBarThickness: 26 }
+                ]
+            },
+            options: {
+                plugins: {
+                    legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11, weight: 600 } } },
+                    tooltip: { callbacks: { label: ctx => " " + ctx.dataset.label + ": " + TM.fmtMoney(ctx.raw) } }
+                },
+                scales: {
+                    y: { grid: { color: "#eef2f7" }, ticks: { font: { size: 11 } } },
+                    x: { grid: { display: false }, ticks: { font: { size: 11, weight: 600 } } }
+                }
+            }
+        });
+    });
+</script>
+}

@@ -1,0 +1,149 @@
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["Nav"] = "settings";
+    var googleConfigured = (bool)(ViewBag.GoogleConfigured ?? false);
+    var googleConnected = (bool)(ViewBag.GoogleConnected ?? false);
+}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="tm-card h-100">
+            <div class="tm-card-head"><h5><i class="bi bi-sliders me-2 text-primary"></i>Preferences</h5></div>
+            <div class="tm-card-body">
+                <div class="mb-3">
+                    <label class="form-label">Currency symbol</label>
+                    <select class="form-select" id="setCurrency">
+                        @foreach (var c in new[] { "$", "€", "£", "৳", "₹", "¥", "₩", "R$", "CHF " })
+                        {
+                            if ((string)ViewBag.Currency == c)
+                            {
+                                <option value="@c" selected>@c</option>
+                            }
+                            else
+                            {
+                                <option value="@c">@c</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Default reminder</label>
+                    <select class="form-select" id="setReminder">
+                        @foreach (var (val, label) in new[] { (0, "No reminder"), (5, "5 minutes before"), (15, "15 minutes before"), (30, "30 minutes before"), (60, "1 hour before"), (1440, "1 day before") })
+                        {
+                            if ((int)ViewBag.DefaultReminderMinutes == val)
+                            {
+                                <option value="@val" selected>@label</option>
+                            }
+                            else
+                            {
+                                <option value="@val">@label</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-tm" id="btnSaveSettings"><i class="bi bi-check-lg me-1"></i>Save preferences</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="tm-card h-100">
+            <div class="tm-card-head"><h5><i class="bi bi-google me-2" style="color:#ea4335"></i>Google Calendar</h5></div>
+            <div class="tm-card-body">
+                @if (!googleConfigured)
+                {
+                    <p class="text-muted small">
+                        Google API credentials haven't been configured yet. Follow the one-time setup guide to
+                        create free credentials and paste them into <code>appsettings.json</code>.
+                    </p>
+                    <a class="btn btn-tm" href="/GoogleAuth/Setup"><i class="bi bi-tools me-1"></i>Open setup guide</a>
+                }
+                else if (!googleConnected)
+                {
+                    <p class="text-muted small">
+                        Credentials are configured. Connect your Google account to sync tasks with your Google Calendar
+                        and see your Google events inside the app calendar.
+                    </p>
+                    <a class="btn btn-tm" href="/GoogleAuth/Connect"><i class="bi bi-google me-1"></i>Connect Google Calendar</a>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="tm-chip" style="background:#d1fae5;color:#047857"><i class="bi bi-check-circle-fill"></i> Connected</span>
+                        <span class="text-muted small">Tasks can sync to your primary calendar.</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-tm-soft" id="btnSyncAllSettings"><i class="bi bi-arrow-repeat me-1"></i>Push all upcoming tasks</button>
+                        <button class="btn btn-outline-danger" id="btnDisconnectGoogle"><i class="bi bi-plug me-1"></i>Disconnect</button>
+                    </div>
+                }
+                <hr />
+                <div class="small text-muted">
+                    <i class="bi bi-shield-check me-1"></i>Your Google token is stored locally in <code>App_Data/google-tokens</code> on this machine only.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="tm-card">
+            <div class="tm-card-head"><h5><i class="bi bi-bell me-2 text-warning"></i>Browser notifications</h5></div>
+            <div class="tm-card-body">
+                <p class="text-muted small mb-2">
+                    When this app is open in a tab, task reminders and budget alerts can also pop up as browser notifications.
+                </p>
+                <button class="btn btn-tm-soft" id="btnEnableBrowserNotif"><i class="bi bi-bell me-1"></i>Enable browser notifications</button>
+                <span class="small text-muted ms-2" id="notifPermState"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $(function () {
+        $("#btnSaveSettings").on("click", function () {
+            TM.post("/Settings/Save", {
+                currency: $("#setCurrency").val(),
+                defaultReminderMinutes: $("#setReminder").val()
+            }).done(function () {
+                TM.toast("Settings saved ✓");
+                setTimeout(function () { location.reload(); }, 600);
+            });
+        });
+
+        $("#btnDisconnectGoogle").on("click", function () {
+            TM.confirm("Disconnect Google Calendar? Synced events stay on Google.", function () {
+                TM.post("/GoogleAuth/Disconnect").done(function () {
+                    TM.toast("Google Calendar disconnected");
+                    setTimeout(function () { location.reload(); }, 600);
+                });
+            });
+        });
+
+        $("#btnSyncAllSettings").on("click", function () {
+            const $btn = $(this).prop("disabled", true);
+            TM.post("/Calendar/SyncAllToGoogle")
+                .done(function (res) { TM.toast(res.synced + " task(s) pushed to Google Calendar"); })
+                .always(function () { $btn.prop("disabled", false); });
+        });
+
+        function showPermState() {
+            if (!("Notification" in window)) { $("#notifPermState").text("Not supported in this browser."); return; }
+            $("#notifPermState").text("Current status: " + Notification.permission);
+        }
+        showPermState();
+
+        $("#btnEnableBrowserNotif").on("click", function () {
+            if (!("Notification" in window)) return;
+            Notification.requestPermission().then(function (perm) {
+                showPermState();
+                if (perm === "granted") {
+                    new Notification("TimeMoney Manager", { body: "Browser notifications are on! 🔔" });
+                }
+            });
+        });
+    });
+</script>
+}

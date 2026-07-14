@@ -1,0 +1,101 @@
+@using TimeMoneyManager.Models
+@{
+    ViewData["Title"] = "Routines";
+    ViewData["Nav"] = "routines";
+    var taskCategories = ViewBag.Categories as List<Category> ?? new List<Category>();
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <span class="text-muted fw-semibold small">Repeating habits — tasks are created automatically 7 days ahead and appear on your calendar. 🔁</span>
+    <button class="btn btn-tm" id="btnNewRoutine"><i class="bi bi-plus-lg me-1"></i>New routine</button>
+</div>
+
+<div class="row g-3" id="routineList">
+    <div class="col-12 tm-empty"><div class="spinner-border text-primary"></div></div>
+</div>
+
+<!-- routine modal -->
+<div class="modal fade" id="tmRoutineModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tmRoutineModalTitle">New Routine</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rtId" value="0" />
+                <div class="mb-3">
+                    <label class="form-label">Routine name *</label>
+                    <input type="text" class="form-control" id="rtName" maxlength="200" placeholder="e.g. Morning workout" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Repeat on *</label>
+                    <div class="d-flex gap-1 flex-wrap" id="rtDays">
+                        @foreach (var (label, bit) in new[] { ("Sun", 0), ("Mon", 1), ("Tue", 2), ("Wed", 3), ("Thu", 4), ("Fri", 5), ("Sat", 6) })
+                        {
+                            <button type="button" class="tm-pill rt-day" data-bit="@bit" style="padding:6px 11px">@label</button>
+                        }
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <label class="form-label">Time *</label>
+                        <input type="time" class="form-control" id="rtTime" value="09:00" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label">Duration</label>
+                        <select class="form-select" id="rtDuration">
+                            <option value="0">No end</option>
+                            <option value="15">15 min</option>
+                            <option value="30" selected>30 min</option>
+                            <option value="60">1 hour</option>
+                            <option value="120">2 hours</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label">Reminder</label>
+                        <select class="form-select" id="rtReminder">
+                            <option value="0">None</option>
+                            <option value="5">5 min</option>
+                            <option value="15">15 min</option>
+                            <option value="30" selected>30 min</option>
+                            <option value="60">1 hour</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-1">
+                    <div class="col-6">
+                        <label class="form-label">Category</label>
+                        <select class="form-select" id="rtCategory">
+                            <option value="">— None —</option>
+                            @foreach (var c in taskCategories)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Priority</label>
+                        <select class="form-select" id="rtPriority">
+                            <option value="0">Low</option>
+                            <option value="1" selected>Medium</option>
+                            <option value="2">High</option>
+                            <option value="3">Urgent</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-danger d-none" id="rtDelete"><i class="bi bi-trash"></i></button>
+                <div class="ms-auto d-flex gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-tm" id="rtSave"><i class="bi bi-check-lg me-1"></i>Save routine</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/routines.js" asp-append-version="true"></script>
+}
