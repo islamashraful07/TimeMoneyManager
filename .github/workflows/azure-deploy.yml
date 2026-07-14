@@ -1,0 +1,33 @@
+name: Deploy .NET Core App to Azure
+
+on:
+  push:
+    branches:
+      - master  # আপনার গিট ব্রাঞ্চের নাম main না হয়ে master হলে এখানে master লিখবেন
+
+jobs:
+  build-and-deploy:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Check out repository code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET Core
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    # এখানে আমরা working-directory বলে দিচ্ছি যেন GitHub আপনার প্রজেক্ট ফোল্ডারে ঢুকে কাজ করে
+    - name: Build and Publish .NET App
+      working-directory: ./TimeMoneyManager
+      run: |
+        dotnet build --configuration Release
+        dotnet publish --configuration Release --output ./publish
+
+    - name: Deploy to Azure Web App
+      uses: azure/webapps-deploy@v3
+      with:
+        app-name: 'ashraful-azure-win-mvc-2026' # আপনার তৈরি করা অ্যাজুর ওয়েব অ্যাপের নাম
+        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+        package: ./TimeMoneyManager/publish # পাবলিশ হওয়া ফোল্ডারের সঠিক পাথ
